@@ -1,0 +1,37 @@
+# Example configuration for simplified HTTPS Load Balancer → Cloud Run
+# Copy this to terraform.tfvars and modify the values
+
+# Required Variables
+project_id   = "your-gcp-project-id"
+service_name = "my-web-app"
+domain_name  = "myapp.example.com"
+
+# Optional: Change region if needed
+region = "us-central1"
+
+# Cloud Run Configuration
+container_image = "gcr.io/google-samples/hello-app:2.0"
+cpu_limit      = "1"
+memory_limit   = "512Mi"
+
+# Scaling Configuration
+min_instances = 0   # Scale to zero for cost optimization
+max_instances = 10  # Adjust based on expected load
+
+# Performance Optimization
+enable_cdn = true   # Enable Cloud CDN for better performance
+
+# Health Check
+health_check_path = "/"
+
+# Optional: Environment variables for your application
+environment_variables = {
+  ENV = "production"
+  # Add your app-specific environment variables
+}
+
+# Optional: Custom annotations
+service_annotations = {
+  "run.googleapis.com/ingress" = "all"
+  "run.googleapis.com/cpu-throttling" = "false"
+}

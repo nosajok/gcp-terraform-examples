@@ -1,0 +1,164 @@
+# Example Terraform Variables for Tier 1: Global Load Balancer Federation
+# Copy this file to terraform.tfvars and update with your actual configuration
+
+# Project Configuration
+project_id  = "your-tier1-lb-project-id"
+region      = "us-central1"
+environment = "prod"
+
+# Primary Domain
+primary_domain = "yourdomain.com"
+
+# Domain Configurations - Maps to Tier 2 Internal ALBs
+# Each entry represents a domain (20-50 services) managed by a Tier 2 Internal ALB
+domain_configs = [
+  # Payments Domain (Tier 2: payments services)
+  {
+    domain    = "payments"
+    hostnames = [
+      "payments.yourdomain.com",
+      "billing.yourdomain.com",
+      "invoices.yourdomain.com"
+    ]
+    # PSC Service Attachment URI from Tier 2 payments deployment
+    psc_service_attachment_uri = "projects/your-payments-project/regions/us-central1/serviceAttachments/payments-psc-attachment"
+    region                     = "us-central1"
+    project_id                = "your-payments-project"
+  },
+  
+  # Orders Domain (Tier 2: order management services)
+  {
+    domain    = "orders"
+    hostnames = [
+      "orders.yourdomain.com",
+      "inventory.yourdomain.com",
+      "fulfillment.yourdomain.com",
+      "shipping.yourdomain.com"
+    ]
+    # PSC Service Attachment URI from Tier 2 orders deployment
+    psc_service_attachment_uri = "projects/your-orders-project/regions/us-central1/serviceAttachments/orders-psc-attachment"
+    region                     = "us-central1"
+    project_id                = "your-orders-project"
+  },
+  
+  # Identity Domain (Tier 2: authentication and user services)
+  {
+    domain    = "identity"
+    hostnames = [
+      "auth.yourdomain.com",
+      "users.yourdomain.com",
+      "profiles.yourdomain.com"
+    ]
+    # PSC Service Attachment URI from Tier 2 identity deployment
+    psc_service_attachment_uri = "projects/your-identity-project/regions/us-central1/serviceAttachments/identity-psc-attachment"
+    region                     = "us-central1"
+    project_id                = "your-identity-project"
+  },
+  
+  # Catalog Domain (Tier 2: product and search services)
+  {
+    domain    = "catalog"
+    hostnames = [
+      "catalog.yourdomain.com",
+      "search.yourdomain.com",
+      "recommendations.yourdomain.com",
+      "reviews.yourdomain.com"
+    ]
+    # PSC Service Attachment URI from Tier 2 catalog deployment
+    psc_service_attachment_uri = "projects/your-catalog-project/regions/us-central1/serviceAttachments/catalog-psc-attachment"
+    region                     = "us-central1"
+    project_id                = "your-catalog-project"
+  },
+  
+  # Notifications Domain (Tier 2: messaging and notification services)
+  {
+    domain    = "notifications"
+    hostnames = [
+      "notifications.yourdomain.com",
+      "email.yourdomain.com",
+      "sms.yourdomain.com",
+      "webhooks.yourdomain.com"
+    ]
+    # PSC Service Attachment URI from Tier 2 notifications deployment
+    psc_service_attachment_uri = "projects/your-notifications-project/regions/us-central1/serviceAttachments/notifications-psc-attachment"
+    region                     = "us-central1"
+    project_id                = "your-notifications-project"
+  },
+  
+  # Analytics Domain (Tier 2: analytics and reporting services)
+  {
+    domain    = "analytics"
+    hostnames = [
+      "analytics.yourdomain.com",
+      "reports.yourdomain.com",
+      "metrics.yourdomain.com"
+    ]
+    # PSC Service Attachment URI from Tier 2 analytics deployment
+    psc_service_attachment_uri = "projects/your-analytics-project/regions/us-central1/serviceAttachments/analytics-psc-attachment"
+    region                     = "us-central1"
+    project_id                = "your-analytics-project"
+  },
+  
+  # Support Domain (Tier 2: support and customer service services)
+  {
+    domain    = "support"
+    hostnames = [
+      "support.yourdomain.com",
+      "help.yourdomain.com",
+      "tickets.yourdomain.com"
+    ]
+    # PSC Service Attachment URI from Tier 2 support deployment
+    psc_service_attachment_uri = "projects/your-support-project/regions/us-central1/serviceAttachments/support-psc-attachment"
+    region                     = "us-central1"
+    project_id                = "your-support-project"
+  },
+  
+  # Content Domain (Tier 2: content management services)
+  {
+    domain    = "content"
+    hostnames = [
+      "content.yourdomain.com",
+      "media.yourdomain.com",
+      "assets.yourdomain.com"
+    ]
+    # PSC Service Attachment URI from Tier 2 content deployment
+    psc_service_attachment_uri = "projects/your-content-project/regions/us-central1/serviceAttachments/content-psc-attachment"
+    region                     = "us-central1"
+    project_id                = "your-content-project"
+  }
+  
+  # Add more domains up to 50 total (GCLB host rule limit)
+  # Each domain can handle 20-50 Cloud Run services via Tier 2 Internal ALBs
+  # Total capacity: 50 domains × 50 services = 2,500 Cloud Run services
+  # For 600 services, you need only ~12-15 domains (600 ÷ 40 services per domain)
+]
+
+# Default domain for fallback routing
+default_domain = "payments"
+
+# Security Configuration
+enable_cloud_armor    = true
+rate_limit_threshold  = 2000  # requests per minute
+
+# Performance Configuration
+enable_cdn = true
+
+# Health Check Configuration
+health_check_path = "/health"
+
+# SSL Configuration (optional - for custom SSL policies)
+# ssl_policy_name = "modern-ssl-policy"
+
+# Monitoring Configuration
+enable_logging      = true
+log_sampling_rate   = 1.0
+
+# Resource Labels
+labels = {
+  managed-by    = "terraform"
+  tier          = "tier1"
+  component     = "gclb"
+  environment   = "prod"
+  team          = "platform"
+  cost-center   = "engineering"
+}

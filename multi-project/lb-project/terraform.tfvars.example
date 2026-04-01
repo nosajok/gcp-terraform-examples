@@ -1,0 +1,59 @@
+# Example configuration for load balancer project
+# Copy this to terraform.tfvars and modify the values
+
+# Required Variables
+lb_project_id = "my-lb-project-id"
+domain_name   = "myapp.example.com"
+
+# This URI will be output from the service project deployment
+# Run: cd ../service-project && terraform output psc_service_attachment_uri
+psc_service_attachment_uri = "projects/my-service-project-id/regions/us-central1/serviceAttachments/my-web-app-psc-attachment"
+
+# Basic Configuration
+service_name = "my-web-app"  # Should match the service project
+region       = "us-central1"  # Should match the service project
+
+# Network Configuration
+psc_endpoint_subnet_cidr = "10.1.1.0/24"
+
+# Performance Configuration
+enable_cdn = true  # Enable Cloud CDN for better performance
+
+# Health Check Configuration
+health_check_path = "/"
+
+# Optional: SSL Configuration
+# ssl_policy = ""  # Leave empty for default, or specify a custom SSL policy name
+
+# Security Configuration (Optional - enables Cloud Armor)
+enable_cloud_armor = false  # Set to true to enable advanced security features
+
+# Rate limiting configuration (used when Cloud Armor is enabled)
+rate_limit_requests     = 1000   # Requests per interval
+rate_limit_interval     = 60     # Interval in seconds
+rate_limit_ban_duration = 300    # Ban duration in seconds
+
+# Geo-blocking (used when Cloud Armor is enabled)
+# blocked_countries = ["CN", "RU"]  # Example: block traffic from China and Russia
+
+# Optional: Custom routing rules
+custom_routing_rules = [
+  # Example: Route API traffic differently
+  # {
+  #   hosts        = ["myapp.example.com"]
+  #   path_matcher = "api-matcher"
+  #   path_rules = [
+  #     {
+  #       paths = ["/api/*"]
+  #     }
+  #   ]
+  # }
+]
+
+# Labels for resource management
+labels = {
+  managed-by  = "terraform"
+  project     = "multi-project-lb"
+  environment = "dev"
+  team        = "platform"
+}

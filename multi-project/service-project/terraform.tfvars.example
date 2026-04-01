@@ -1,0 +1,55 @@
+# Example configuration for service project
+# Copy this to terraform.tfvars and modify the values
+
+# Required Variables
+service_project_id = "my-service-project-id"
+
+# Basic Configuration
+service_name = "my-web-app"
+region       = "us-central1"
+
+# Database Configuration
+database_name = "myapp_db"
+db_user      = "app_user"
+# IMPORTANT: Set this via environment variable TF_VAR_db_password
+# export TF_VAR_db_password="your-secure-password-here"
+
+# For production environments, consider using a larger database tier
+db_tier                     = "db-f1-micro"  # For development
+# db_tier                   = "db-custom-2-4096"  # For production
+enable_deletion_protection  = false  # Set to true for production
+
+# Application Configuration
+container_image = "gcr.io/google-samples/hello-app:2.0"
+cloud_run_cpu   = "1"
+cloud_run_memory = "512Mi"
+
+# Scaling Configuration
+min_instance_count = 0    # For cost optimization in dev
+max_instance_count = 10   # Adjust based on expected load
+
+# Network Configuration (adjust if needed)
+service_subnet_cidr   = "10.0.1.0/24"
+proxy_subnet_cidr    = "10.0.3.0/24"
+psc_nat_subnet_cidr  = "10.0.2.0/24"
+connector_cidr_range = "10.8.0.0/28"
+
+# Health Check Configuration
+health_check_path = "/"
+
+# PSC Configuration - which projects can connect to this service
+allowed_consumer_projects = [
+  {
+    project_id       = "my-lb-project-id"
+    connection_limit = 10
+  }
+  # Add more projects if needed
+]
+
+# Labels for resource management
+labels = {
+  managed-by  = "terraform"
+  project     = "multi-project-service"
+  environment = "dev"
+  team        = "platform"
+}

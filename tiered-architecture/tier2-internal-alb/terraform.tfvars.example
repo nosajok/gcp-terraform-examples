@@ -1,0 +1,205 @@
+# Example Terraform Variables for Tier 2: Internal ALB + Cloud Run Services
+# Copy this file to terraform.tfvars and update with your actual configuration
+
+# Project Configuration
+project_id = "your-service-project-id"
+region     = "us-central1"
+
+# Domain Configuration
+domain_name = "payments"  # e.g., "payments", "orders", "identity"
+psc_network_project = "your-shared-vpc-project-id"  # If using shared VPC
+
+# Cloud Run Services Configuration - 20-50 services per domain recommended
+services = {
+  # Main payment service
+  payment-api = {
+    image       = "gcr.io/your-project/payment-api:latest"
+    memory      = "512Mi"
+    cpu         = "1"
+    min_instances = 0
+    max_instances = 100
+    env_vars = {
+      DB_CONNECTION_NAME = "your-project:us-central1:payment-db"
+      ENV = "production"
+    }
+  }
+
+  # Payment processing service
+  payment-processor = {
+    image       = "gcr.io/your-project/payment-processor:latest"
+    memory      = "1Gi"
+    cpu         = "2"
+    min_instances = 1
+    max_instances = 50
+    env_vars = {
+      STRIPE_API_VERSION = "2020-08-27"
+      PAYMENT_TIMEOUT = "30s"
+    }
+  }
+
+  # Payment verification service
+  payment-verification = {
+    image       = "gcr.io/your-project/payment-verification:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 20
+    env_vars = {
+      VERIFICATION_TIMEOUT = "10s"
+    }
+  }
+
+  # Billing service
+  billing-service = {
+    image       = "gcr.io/your-project/billing-service:latest"
+    memory      = "512Mi"
+    cpu         = "1"
+    min_instances = 0
+    max_instances = 30
+    env_vars = {
+      BILLING_CYCLE = "monthly"
+    }
+  }
+
+  # Subscription management
+  subscription-manager = {
+    image       = "gcr.io/your-project/subscription-manager:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 20
+    env_vars = {
+      SUBSCRIPTION_CHECK_INTERVAL = "24h"
+    }
+  }
+
+  # Invoice service
+  invoice-service = {
+    image       = "gcr.io/your-project/invoice-service:latest"
+    memory      = "512Mi"
+    cpu         = "1"
+    min_instances = 0
+    max_instances = 25
+    env_vars = {
+      INVOICE_TEMPLATE = "default"
+    }
+  }
+
+  # Refund processor
+  refund-processor = {
+    image       = "gcr.io/your-project/refund-processor:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 15
+    env_vars = {
+      REFUND_APPROVAL_REQUIRED = "true"
+    }
+  }
+
+  # Payment analytics
+  payment-analytics = {
+    image       = "gcr.io/your-project/payment-analytics:latest"
+    memory      = "1Gi"
+    cpu         = "1"
+    min_instances = 0
+    max_instances = 10
+    env_vars = {
+      ANALYTICS_RETENTION = "90d"
+    }
+  }
+
+  # Fraud detection
+  fraud-detection = {
+    image       = "gcr.io/your-project/fraud-detection:latest"
+    memory      = "1Gi"
+    cpu         = "2"
+    min_instances = 1
+    max_instances = 20
+    env_vars = {
+      ML_MODEL_VERSION = "v2.1"
+    }
+  }
+
+  # Webhook handler
+  payment-webhooks = {
+    image       = "gcr.io/your-project/payment-webhooks:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 50
+    env_vars = {
+      WEBHOOK_TIMEOUT = "5s"
+    }
+  }
+}
+
+# Default service for the domain (fallback service)
+default_service = "payment-api"
+
+# Routing Configuration
+host_rules = [
+  {
+    hosts        = ["payments.yourdomain.com"]
+    path_matcher = "payment-paths"
+  }
+]
+
+path_matchers = [
+  {
+    name            = "payment-paths"
+    default_service = "payment-api"
+    path_rules = [
+      {
+        paths   = ["/api/v1/payments/*"]
+        service = "payment-api"
+      },
+      {
+        paths   = ["/api/v1/process/*"]
+        service = "payment-processor"
+      },
+      {
+        paths   = ["/api/v1/verify/*"]
+        service = "payment-verification"
+      },
+      {
+        paths   = ["/api/v1/billing/*"]
+        service = "billing-service"
+      },
+      {
+        paths   = ["/api/v1/subscriptions/*"]
+        service = "subscription-manager"
+      },
+      {
+        paths   = ["/api/v1/invoices/*"]
+        service = "invoice-service"
+      },
+      {
+        paths   = ["/api/v1/refunds/*"]
+        service = "refund-processor"
+      },
+      {
+        paths   = ["/api/v1/analytics/*"]
+        service = "payment-analytics"
+      },
+      {
+        paths   = ["/api/v1/fraud/*"]
+        service = "fraud-detection"
+      },
+      {
+        paths   = ["/webhooks/*"]
+        service = "payment-webhooks"
+      }
+    ]
+  }
+]
+
+# PSC Configuration
+producer_accept_list = [
+  "your-tier1-lb-project-id"  # Project hosting Tier 1 GLCBs
+]
+psc_connection_limit = 10  # Maximum connections to this PSC attachment
+
+# Network Configuration
+create_vpc_connector = true
+vpc_connector_subnet_cidr = "10.8.0.0/28"

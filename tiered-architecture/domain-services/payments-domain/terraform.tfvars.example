@@ -1,0 +1,662 @@
+# Payments Domain Example - Complete Terraform Configuration
+# 40 Cloud Run services covering the entire payments ecosystem
+# Copy to ../tier2-internal-alb/terraform.tfvars and customize
+
+# Project Configuration
+project_id = "your-payments-project-id"
+region     = "us-central1"
+
+# Domain Configuration
+domain_name = "payments"
+psc_network_project = "your-shared-vpc-project-id"  # If using shared VPC
+
+# Complete Payments Domain Services (40 services)
+services = {
+  # Core Payment APIs (5 services)
+  payment-api = {
+    image       = "gcr.io/your-project/payment-api:latest"
+    memory      = "1Gi"
+    cpu         = "2"
+    min_instances = 3  # Always-on for low latency
+    max_instances = 150
+    env_vars = {
+      DB_CONNECTION_NAME = "your-project:us-central1:payments-db"
+      ENV = "production"
+      LOG_LEVEL = "INFO"
+      MAX_RETRY_ATTEMPTS = "3"
+    }
+  }
+
+  payment-processor = {
+    image       = "gcr.io/your-project/payment-processor:latest"
+    memory      = "1Gi"
+    cpu         = "2"
+    min_instances = 2
+    max_instances = 100
+    env_vars = {
+      PAYMENT_TIMEOUT = "30s"
+      PROCESSING_QUEUE = "payment-processing"
+      MAX_BATCH_SIZE = "100"
+    }
+  }
+
+  payment-gateway = {
+    image       = "gcr.io/your-project/payment-gateway:latest"
+    memory      = "512Mi"
+    cpu         = "1"
+    min_instances = 1
+    max_instances = 50
+    env_vars = {
+      GATEWAY_TIMEOUT = "45s"
+      SUPPORTED_METHODS = "card,bank,wallet"
+    }
+  }
+
+  payment-validation = {
+    image       = "gcr.io/your-project/payment-validation:latest"
+    memory      = "512Mi"
+    cpu         = "1"
+    min_instances = 0
+    max_instances = 75
+    env_vars = {
+      VALIDATION_RULES = "strict"
+      CVV_CHECK_ENABLED = "true"
+      ADDRESS_VERIFICATION = "true"
+    }
+  }
+
+  payment-authorization = {
+    image       = "gcr.io/your-project/payment-authorization:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 40
+    env_vars = {
+      AUTH_TIMEOUT = "10s"
+      REQUIRE_3DS = "false"
+    }
+  }
+
+  # External Payment Provider Integrations (8 services)
+  stripe-connector = {
+    image       = "gcr.io/your-project/stripe-connector:latest"
+    memory      = "512Mi"
+    cpu         = "1"
+    min_instances = 1
+    max_instances = 30
+    env_vars = {
+      STRIPE_API_VERSION = "2020-08-27"
+      STRIPE_WEBHOOK_SECRET = "whsec_***"
+      CONNECTION_TIMEOUT = "30s"
+    }
+  }
+
+  paypal-connector = {
+    image       = "gcr.io/your-project/paypal-connector:latest"
+    memory      = "512Mi"
+    cpu         = "1"
+    min_instances = 0
+    max_instances = 25
+    env_vars = {
+      PAYPAL_MODE = "live"
+      PAYPAL_API_VERSION = "v2"
+    }
+  }
+
+  square-connector = {
+    image       = "gcr.io/your-project/square-connector:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 15
+    env_vars = {
+      SQUARE_ENVIRONMENT = "production"
+      SQUARE_APP_ID = "sq0idp-***"
+    }
+  }
+
+  adyen-connector = {
+    image       = "gcr.io/your-project/adyen-connector:latest"
+    memory      = "512Mi"
+    cpu         = "1"
+    min_instances = 0
+    max_instances = 20
+    env_vars = {
+      ADYEN_ENVIRONMENT = "live"
+      ADYEN_API_VERSION = "68"
+    }
+  }
+
+  braintree-connector = {
+    image       = "gcr.io/your-project/braintree-connector:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 10
+    env_vars = {
+      BRAINTREE_ENVIRONMENT = "production"
+    }
+  }
+
+  worldpay-connector = {
+    image       = "gcr.io/your-project/worldpay-connector:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 10
+    env_vars = {
+      WORLDPAY_ENDPOINT = "https://api.worldpay.com"
+    }
+  }
+
+  authorize-net-connector = {
+    image       = "gcr.io/your-project/authorize-net-connector:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 8
+    env_vars = {
+      AUTHNET_API_ENDPOINT = "https://api.authorize.net/xml/v1/request.api"
+    }
+  }
+
+  apple-pay-connector = {
+    image       = "gcr.io/your-project/apple-pay-connector:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 12
+    env_vars = {
+      APPLE_PAY_DOMAIN = "payments.yourdomain.com"
+      MERCHANT_ID = "merchant.com.yourdomain.payments"
+    }
+  }
+
+  # Billing and Subscription Services (6 services)
+  billing-service = {
+    image       = "gcr.io/your-project/billing-service:latest"
+    memory      = "512Mi"
+    cpu         = "1"
+    min_instances = 1
+    max_instances = 40
+    env_vars = {
+      BILLING_CYCLE = "monthly"
+      TIMEZONE = "UTC"
+      PRORATION_ENABLED = "true"
+    }
+  }
+
+  subscription-manager = {
+    image       = "gcr.io/your-project/subscription-manager:latest"
+    memory      = "512Mi"
+    cpu         = "1"
+    min_instances = 0
+    max_instances = 30
+    env_vars = {
+      SUBSCRIPTION_CHECK_INTERVAL = "24h"
+      DUNNING_MANAGEMENT = "enabled"
+      TRIAL_PERIOD_DAYS = "14"
+    }
+  }
+
+  invoice-service = {
+    image       = "gcr.io/your-project/invoice-service:latest"
+    memory      = "512Mi"
+    cpu         = "1"
+    min_instances = 0
+    max_instances = 25
+    env_vars = {
+      INVOICE_TEMPLATE = "default"
+      PDF_GENERATION = "enabled"
+      EMAIL_DELIVERY = "enabled"
+    }
+  }
+
+  recurring-billing = {
+    image       = "gcr.io/your-project/recurring-billing:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 20
+    env_vars = {
+      RETRY_FAILED_PAYMENTS = "true"
+      MAX_RETRY_ATTEMPTS = "3"
+      RETRY_INTERVAL_HOURS = "24"
+    }
+  }
+
+  dunning-management = {
+    image       = "gcr.io/your-project/dunning-management:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 15
+    env_vars = {
+      DUNNING_SEQUENCE_DAYS = "7,14,21,30"
+      AUTO_CANCEL_AFTER_DAYS = "45"
+    }
+  }
+
+  tax-calculation = {
+    image       = "gcr.io/your-project/tax-calculation:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 20
+    env_vars = {
+      TAX_SERVICE_PROVIDER = "avalara"
+      DEFAULT_TAX_RATE = "0.08"
+    }
+  }
+
+  # Refund and Dispute Management (4 services)
+  refund-processor = {
+    image       = "gcr.io/your-project/refund-processor:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 25
+    env_vars = {
+      REFUND_APPROVAL_REQUIRED = "true"
+      PARTIAL_REFUNDS_ENABLED = "true"
+      MAX_REFUND_PERIOD_DAYS = "90"
+    }
+  }
+
+  chargeback-manager = {
+    image       = "gcr.io/your-project/chargeback-manager:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 10
+    env_vars = {
+      AUTO_RESPOND_CHARGEBACKS = "false"
+      EVIDENCE_COLLECTION = "enabled"
+    }
+  }
+
+  dispute-resolution = {
+    image       = "gcr.io/your-project/dispute-resolution:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 8
+    env_vars = {
+      DISPUTE_TRACKING = "enabled"
+      AUTOMATED_RESPONSES = "basic"
+    }
+  }
+
+  refund-analytics = {
+    image       = "gcr.io/your-project/refund-analytics:latest"
+    memory      = "512Mi"
+    cpu         = "1"
+    min_instances = 0
+    max_instances = 5
+    env_vars = {
+      ANALYTICS_RETENTION_DAYS = "365"
+      REAL_TIME_MONITORING = "enabled"
+    }
+  }
+
+  # Fraud Detection and Security (5 services)
+  fraud-detection = {
+    image       = "gcr.io/your-project/fraud-detection:latest"
+    memory      = "1Gi"
+    cpu         = "2"
+    min_instances = 1
+    max_instances = 30
+    env_vars = {
+      ML_MODEL_VERSION = "v2.1"
+      FRAUD_THRESHOLD = "0.85"
+      REVIEW_THRESHOLD = "0.60"
+    }
+  }
+
+  risk-assessment = {
+    image       = "gcr.io/your-project/risk-assessment:latest"
+    memory      = "512Mi"
+    cpu         = "1"
+    min_instances = 0
+    max_instances = 20
+    env_vars = {
+      RISK_SCORING_MODEL = "advanced"
+      GEOLOCATION_CHECK = "enabled"
+    }
+  }
+
+  velocity-checking = {
+    image       = "gcr.io/your-project/velocity-checking:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 15
+    env_vars = {
+      VELOCITY_RULES = "strict"
+      MONITORING_WINDOW_MINUTES = "60"
+    }
+  }
+
+  device-fingerprinting = {
+    image       = "gcr.io/your-project/device-fingerprinting:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 25
+    env_vars = {
+      FINGERPRINT_PROVIDER = "threatmetrix"
+      SESSION_TIMEOUT = "30m"
+    }
+  }
+
+  pci-compliance = {
+    image       = "gcr.io/your-project/pci-compliance:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 1
+    max_instances = 5
+    env_vars = {
+      COMPLIANCE_LEVEL = "pci-dss-level-1"
+      AUDIT_LOGGING = "enabled"
+    }
+  }
+
+  # Analytics and Reporting (4 services)
+  payment-analytics = {
+    image       = "gcr.io/your-project/payment-analytics:latest"
+    memory      = "1Gi"
+    cpu         = "2"
+    min_instances = 0
+    max_instances = 15
+    env_vars = {
+      ANALYTICS_RETENTION_DAYS = "730"
+      REAL_TIME_STREAMING = "enabled"
+      DATA_EXPORT_FORMAT = "json,csv"
+    }
+  }
+
+  revenue-tracking = {
+    image       = "gcr.io/your-project/revenue-tracking:latest"
+    memory      = "512Mi"
+    cpu         = "1"
+    min_instances = 0
+    max_instances = 10
+    env_vars = {
+      REVENUE_RECOGNITION = "accrual"
+      CURRENCY_CONVERSION = "enabled"
+    }
+  }
+
+  financial-reporting = {
+    image       = "gcr.io/your-project/financial-reporting:latest"
+    memory      = "512Mi"
+    cpu         = "1"
+    min_instances = 0
+    max_instances = 8
+    env_vars = {
+      REPORT_FORMATS = "pdf,excel,csv"
+      SCHEDULED_REPORTS = "enabled"
+    }
+  }
+
+  merchant-dashboard = {
+    image       = "gcr.io/your-project/merchant-dashboard:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 12
+    env_vars = {
+      DASHBOARD_REFRESH_INTERVAL = "30s"
+      EXPORT_CAPABILITIES = "enabled"
+    }
+  }
+
+  # Webhook and Integration Services (4 services)
+  webhook-service = {
+    image       = "gcr.io/your-project/webhook-service:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 50
+    env_vars = {
+      WEBHOOK_TIMEOUT = "15s"
+      RETRY_ATTEMPTS = "3"
+      SIGNATURE_VERIFICATION = "enabled"
+    }
+  }
+
+  event-publisher = {
+    image       = "gcr.io/your-project/event-publisher:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 30
+    env_vars = {
+      EVENT_TOPICS = "payments,refunds,disputes"
+      DEAD_LETTER_QUEUE = "enabled"
+    }
+  }
+
+  api-gateway-internal = {
+    image       = "gcr.io/your-project/api-gateway-internal:latest"
+    memory      = "512Mi"
+    cpu         = "1"
+    min_instances = 1
+    max_instances = 20
+    env_vars = {
+      RATE_LIMITING = "enabled"
+      API_VERSIONING = "enabled"
+      AUTHENTICATION_REQUIRED = "true"
+    }
+  }
+
+  sync-service = {
+    image       = "gcr.io/your-project/sync-service:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 10
+    env_vars = {
+      SYNC_INTERVAL_MINUTES = "15"
+      EXTERNAL_SYSTEMS = "erp,crm,accounting"
+    }
+  }
+
+  # Support and Administrative Services (4 services)
+  payment-support = {
+    image       = "gcr.io/your-project/payment-support:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 0
+    max_instances = 15
+    env_vars = {
+      SUPPORT_HOURS = "24x7"
+      ESCALATION_ENABLED = "true"
+    }
+  }
+
+  transaction-lookup = {
+    image       = "gcr.io/your-project/transaction-lookup:latest"
+    memory      = "512Mi"
+    cpu         = "1"
+    min_instances = 0
+    max_instances = 20
+    env_vars = {
+      SEARCH_INDEX = "elasticsearch"
+      RETENTION_DAYS = "2555"  # 7 years
+    }
+  }
+
+  audit-service = {
+    image       = "gcr.io/your-project/audit-service:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 1
+    max_instances = 5
+    env_vars = {
+      AUDIT_RETENTION_YEARS = "7"
+      COMPLIANCE_REPORTING = "enabled"
+    }
+  }
+
+  health-monitor = {
+    image       = "gcr.io/your-project/health-monitor:latest"
+    memory      = "256Mi"
+    cpu         = "0.5"
+    min_instances = 1
+    max_instances = 3
+    env_vars = {
+      HEALTH_CHECK_INTERVAL = "30s"
+      ALERT_THRESHOLD_MS = "5000"
+    }
+  }
+}
+
+# Default service for domain routing
+default_service = "payment-api"
+
+# Routing Configuration
+host_rules = [
+  {
+    hosts        = ["payments.yourdomain.com", "billing.yourdomain.com", "invoices.yourdomain.com"]
+    path_matcher = "payments-routing"
+  }
+]
+
+path_matchers = [
+  {
+    name            = "payments-routing"
+    default_service = "payment-api"
+    path_rules = [
+      # Core Payment APIs
+      {
+        paths   = ["/api/v1/payments/*", "/api/v1/pay/*"]
+        service = "payment-api"
+      },
+      {
+        paths   = ["/api/v1/payments/process/*", "/api/v1/process/*"]
+        service = "payment-processor"
+      },
+      {
+        paths   = ["/api/v1/gateway/*"]
+        service = "payment-gateway"
+      },
+      {
+        paths   = ["/api/v1/validate/*", "/api/v1/payments/validate/*"]
+        service = "payment-validation"
+      },
+      {
+        paths   = ["/api/v1/authorize/*", "/api/v1/payments/authorize/*"]
+        service = "payment-authorization"
+      },
+
+      # Provider Integrations
+      {
+        paths   = ["/webhooks/stripe/*", "/api/v1/stripe/*"]
+        service = "stripe-connector"
+      },
+      {
+        paths   = ["/webhooks/paypal/*", "/api/v1/paypal/*"]
+        service = "paypal-connector"
+      },
+      {
+        paths   = ["/webhooks/square/*", "/api/v1/square/*"]
+        service = "square-connector"
+      },
+      {
+        paths   = ["/webhooks/adyen/*", "/api/v1/adyen/*"]
+        service = "adyen-connector"
+      },
+
+      # Billing Services
+      {
+        paths   = ["/api/v1/billing/*"]
+        service = "billing-service"
+      },
+      {
+        paths   = ["/api/v1/subscriptions/*", "/api/v1/recurring/*"]
+        service = "subscription-manager"
+      },
+      {
+        paths   = ["/api/v1/invoices/*"]
+        service = "invoice-service"
+      },
+      {
+        paths   = ["/api/v1/tax/*", "/api/v1/taxes/*"]
+        service = "tax-calculation"
+      },
+
+      # Refunds and Disputes
+      {
+        paths   = ["/api/v1/refunds/*"]
+        service = "refund-processor"
+      },
+      {
+        paths   = ["/api/v1/chargebacks/*"]
+        service = "chargeback-manager"
+      },
+      {
+        paths   = ["/api/v1/disputes/*"]
+        service = "dispute-resolution"
+      },
+
+      # Security and Fraud
+      {
+        paths   = ["/api/v1/fraud/*", "/api/v1/risk/*"]
+        service = "fraud-detection"
+      }, 
+      {
+        paths   = ["/api/v1/risk-assessment/*"]
+        service = "risk-assessment"
+      },
+
+      # Analytics and Reporting
+      {
+        paths   = ["/api/v1/analytics/*", "/api/v1/reports/*"]
+        service = "payment-analytics"
+      },
+      {
+        paths   = ["/api/v1/revenue/*"]
+        service = "revenue-tracking"
+      },
+      {
+        paths   = ["/dashboard/*"]
+        service = "merchant-dashboard"
+      },
+
+      # Webhooks and Events
+      {
+        paths   = ["/webhooks/*"]
+        service = "webhook-service"
+      },
+      {
+        paths   = ["/api/v1/events/*"]
+        service = "event-publisher"
+      },
+
+      # Support and Admin
+      {
+        paths   = ["/api/v1/support/*"]
+        service = "payment-support"
+      },
+      {
+        paths   = ["/api/v1/lookup/*", "/api/v1/search/*"]
+        service = "transaction-lookup"
+      },
+      {
+        paths   = ["/health", "/healthz", "/api/v1/health/*"]
+        service = "health-monitor"
+      }
+    ]
+  }
+]
+
+# PSC Configuration  
+producer_accept_list = [
+  "your-tier1-lb-project-id"
+]
+psc_connection_limit = 10
+
+# Network Configuration
+create_vpc_connector = true
+vpc_connector_subnet_cidr = "10.8.0.0/28"

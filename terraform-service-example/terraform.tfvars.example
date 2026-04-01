@@ -1,0 +1,47 @@
+# Example configuration file
+# Copy this to terraform.tfvars and modify the values as needed
+
+# Required Variables
+project_id = "your-gcp-project-id"
+
+# Basic Configuration
+service_name = "my-web-app"
+region       = "us-central1"
+zone         = "us-central1-a"
+environment  = "dev"
+
+# Database Configuration
+database_name = "myapp_db"
+db_user      = "app_user"
+# IMPORTANT: Set this via environment variable TF_VAR_db_password
+# or use Terraform Cloud/Enterprise for secure variable management
+# db_password = "your-secure-password-here"
+
+# For production environments, consider using a larger database tier
+db_tier                     = "db-f1-micro"  # For development
+# db_tier                   = "db-custom-2-4096"  # For production
+enable_deletion_protection  = false  # Set to true for production
+
+# Application Configuration
+container_image = "gcr.io/google-samples/hello-app:2.0"
+cloud_run_cpu   = "1"
+cloud_run_memory = "512Mi"
+
+# Scaling Configuration
+min_instance_count = 0    # For cost optimization in dev
+max_instance_count = 10   # Adjust based on expected load
+
+# SSL/Domain Configuration (Optional)
+# domain_name = "myapp.example.com"  # Uncomment and set your domain
+
+# Network Configuration (Optional - defaults are usually fine)
+# app_subnet_cidr     = "10.0.1.0/24"
+# connector_cidr_range = "10.8.0.0/28"
+
+# Labels for resource management
+labels = {
+  managed-by  = "terraform"
+  project     = "my-web-service"
+  environment = "dev"
+  team        = "platform"
+}
